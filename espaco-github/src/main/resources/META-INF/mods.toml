@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+[[mods]]
+modId="espaco"
+version="1.0.0"
+displayName="Espaço"
+authors="TOSAK games"
+description="Voe para fora da atmosfera, veja a Terra quadrada e pouse na lua."
+[[dependencies.espaco]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.espaco]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
