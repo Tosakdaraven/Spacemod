@@ -9,7 +9,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Lua de blocos normais, construída uma única vez, uma fatia por tick. */
 public class Lua extends SavedData {
-    public static final int CX = 96, CY = 140, CZ = 0, RAIO = 30, ALTURA = 14;
+    public static final int CX = 400, CY = 220, CZ = 0, RAIO = 32;
     private int fatia; // próxima fatia a construir: 0 .. 2*RAIO
 
     static Lua de(ServerLevel m) {
@@ -17,7 +17,7 @@ public class Lua extends SavedData {
             Lua l = new Lua();
             l.fatia = tag.getInt("fatia");
             return l;
-        }, Lua::new, "espaco_lua");
+        }, Lua::new, "espaco_lua2");
     }
 
     @Override public CompoundTag save(CompoundTag tag) {
@@ -30,15 +30,16 @@ public class Lua extends SavedData {
     void construir(ServerLevel m) {
         if (pronta()) return;
         int x = fatia - RAIO;
-        // crateras: {x, z, raio}
-        int[][] crateras = {{-12, -10, 8}, {14, 8, 6}, {-6, 16, 5}, {10, -17, 4}};
-        for (int y = -ALTURA; y <= ALTURA; y++) for (int z = -RAIO; z <= RAIO; z++) {
-            // cubo de cantos arredondados
-            if (Math.pow(x / (double) RAIO, 4) + Math.pow(y / (double) ALTURA, 4) + Math.pow(z / (double) RAIO, 4) > 1) continue;
+        // uma cratera grande e uma pequena em cada uma das 6 faces: {x, y, z, raio}
+        int R = RAIO + 3;
+        int[][] crateras = {{-10, R, -8, 10}, {14, R, 12, 7}, {9, -R, 6, 10}, {-14, -R, -12, 7},
+                {R, 8, -10, 10}, {R, -14, 12, 7}, {-R, -6, 9, 10}, {-R, 15, -13, 7},
+                {-8, 10, R, 10}, {13, -12, R, 7}, {10, -9, -R, 10}, {-15, 12, -R, 7}};
+        for (int y = -RAIO; y <= RAIO; y++) for (int z = -RAIO; z <= RAIO; z++) {
             boolean cratera = false;
             for (int[] c : crateras) {
-                double dy = (y - ALTURA) * 2;
-                if ((x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]) + dy * dy < c[2] * c[2]) cratera = true;
+                int dx = x - c[0], dy = y - c[1], dz = z - c[2];
+                if (dx * dx + dy * dy + dz * dz < c[3] * c[3]) cratera = true;
             }
             if (cratera) continue;
             int sorte = Math.floorMod((x * 734287) ^ (y * 912271) ^ (z * 438289), 10);

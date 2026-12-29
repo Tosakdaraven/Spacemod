@@ -16,7 +16,7 @@ import org.joml.Vector3f;
 
 /** Céu do espaço: preto, estrelas e a Terra lá embaixo. */
 public class Ceu extends DimensionSpecialEffects {
-    private static final double TERRA_Y = -900, TERRA_R = 450;
+    private static final double TERRA_Y = -1200, TERRA_R = 170;
 
     public Ceu() { super(Float.NaN, false, SkyType.NONE, false, false); }
 

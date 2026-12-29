@@ -7,7 +7,6 @@ import com.tosak.espaco.Rede;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.*;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -46,42 +45,84 @@ public class Cutscene extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float parcial) {
-        float t = Math.min(1F, (tick + parcial) / DURACAO);
-        float alto = subindo ? t : 1 - t; // 0 = na atmosfera, 1 = no espaço
-        alto = alto * alto * (3 - 2 * alto);
-        int topo = mistura(0x78A7FF, 0x000005, alto), baixo = mistura(0xC8E0FF, 0x02020C, alto);
-        g.fillGradient(0, 0, width, height, topo, baixo);
+        float tempo = tick + parcial;
+        float t = Math.min(1F, tempo / DURACAO);
+        float alto = subindo ? t : 1 - t; // 0 = no chão, 1 = no espaço
+        float suave = alto * alto * (3 - 2 * alto);
+        float ar = Mth.clamp(1 - alto * 1.8F, 0, 1);
+        g.fill(0, 0, width, height, mistura(0x000004, 0x78A7FF, ar));
         g.flush();
+
+        // tremor da câmera, mais forte dentro da atmosfera
+        float tremor = 1 + 4 * ar * (1 - ar) * 3;
+        float sx = Mth.sin(tempo * 2.3F) * tremor, sy = Mth.cos(tempo * 3.1F) * tremor;
 
         RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.disableCull();
         g.pose().pushPose();
         g.pose().translate(width / 2F, height / 2F, 0);
-        g.pose().scale(height / 100F, height / 100F, 0.1F);
-        Terra.estrelas(g.pose().last().pose(), alto);
+        g.pose().mulPose(Axis.ZP.rotationDegrees(tempo * 0.08F));
+        g.pose().scale(width / 90F, width / 90F, 0.01F);
+        Terra.estrelas(g.pose().last().pose(), 1 - ar);
         g.pose().popPose();
 
-        // a Terra começa enorme sob os pés e encolhe até virar um cubo
-        float raio = Mth.lerp(alto, width * 1.5F, height * 0.17F);
+        // olhando para baixo: o chão vira um planeta quadrado
+        float raio = (float) (width * 2.2 * Math.pow(height * 0.11 / (width * 2.2), suave));
         g.pose().pushPose();
-        g.pose().translate(width / 2F, Mth.lerp(alto, height + raio * 1.1F, height * 0.78F), 0);
+        g.pose().translate(width / 2F + sx, height / 2F + sy, 0);
         g.pose().scale(1, -1, 0.1F);
-        g.pose().mulPose(Axis.XP.rotationDegrees(Mth.lerp(alto, 80, 28)));
-        g.pose().mulPose(Axis.YP.rotationDegrees(35 + (tick + parcial) * 0.25F));
+        g.pose().mulPose(Axis.XP.rotationDegrees(Mth.lerp(suave, 90, 35)));
+        g.pose().mulPose(Axis.YP.rotationDegrees(40 * suave));
         Terra.cubo(g.pose().last().pose(), raio, null);
         g.pose().popPose();
         RenderSystem.enableCull();
         RenderSystem.enableDepthTest();
 
-        var jogador = Minecraft.getInstance().player;
-        if (jogador != null) {
-            int y = (int) Mth.lerp(t, subindo ? height * 0.85F : height * 0.2F, subindo ? height * 0.3F : height * 0.8F);
-            int tam = (int) (height * (subindo ? Mth.lerp(t, 0.22F, 0.12F) : Mth.lerp(t, 0.12F, 0.22F)));
-            int tremor = (int) (Math.sin((tick + parcial) * 2.5) * 1.5);
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g, width / 2 + tremor, y, tam, 25, subindo ? 30 : -20, jogador);
+        // nuvens passando pela câmera
+        float nuvens = Mth.clamp(1 - Math.abs(alto - 0.22F) / 0.22F, 0, 1);
+        java.util.Random r = new java.util.Random(7);
+        for (int i = 0; i < 60; i++) {
+            float x = r.nextFloat() * 2 - 1, y = r.nextFloat() * 2 - 1;
+            float ciclo = (r.nextFloat() + tempo * 0.035F) % 1F;
+            float z = 0.12F + (subindo ? ciclo : 1 - ciclo);
+            int cx = (int) (width / 2F + x * width * 0.22F / z + sx), cy = (int) (height / 2F + y * height * 0.22F / z + sy);
+            int w = (int) (width * 0.03F / z), h = (int) (w * 0.45F);
+            int a = (int) (170 * nuvens * Mth.clamp((1.12F - z) * 2, 0, 1) * Mth.clamp((z - 0.12F) * 6, 0, 1));
+            if (a > 4) g.fill(cx - w, cy - h, cx + w, cy + h, a << 24 | 0xFFFFFF);
         }
+
+        // calor da reentrada nas bordas
+        if (!subindo) {
+            int a = (int) (190 * Mth.clamp(1 - Math.abs(alto - 0.5F) / 0.2F, 0, 1));
+            if (a > 4) {
+                g.fillGradient(0, 0, width, height / 3, a << 24 | 0xFF6A10, 0x00FF6A10);
+                g.fillGradient(0, height * 2 / 3, width, height, 0x00FF6A10, a << 24 | 0xFF6A10);
+            }
+        }
+
+        bracos(g, sx, sy);
+
+        // entra e sai suavemente
+        int a = (int) (255 * Mth.clamp(1 - tempo / 12F, 0, 1));
+        if (terminou) a = (int) (255 * Mth.clamp((tempo - (DURACAO - 10)) / 10F, 0, 1));
+        if (a > 4) g.fill(0, 0, width, height, a << 24);
         g.drawCenteredString(font, subindo ? "Saindo da atmosfera..." : "Voltando para a Terra...", width / 2, 16, 0xFFFFFF);
+    }
+
+    /** Os braços do próprio jogador, com a skin dele, na parte de baixo da tela. */
+    private void bracos(GuiGraphics g, float sx, float sy) {
+        var jogador = Minecraft.getInstance().player;
+        if (jogador == null) return;
+        var skin = jogador.getSkinTextureLocation();
+        int larg = height / 9, comp = larg * 3;
+        for (int lado = -1; lado <= 1; lado += 2) {
+            g.pose().pushPose();
+            g.pose().translate(width / 2F + lado * width * 0.36F + sx * 2, height + larg + sy * 2, 0);
+            g.pose().mulPose(Axis.ZP.rotationDegrees(-lado * 154));
+            g.blit(skin, -larg / 2, 0, larg, comp, lado > 0 ? 44 : 36, lado > 0 ? 20 : 52, 4, 12, 64, 64);
+            g.pose().popPose();
+        }
     }
 
     private static int mistura(int a, int b, float f) {

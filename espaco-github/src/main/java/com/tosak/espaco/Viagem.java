@@ -20,7 +20,7 @@ public class Viagem {
     /** Acima desta altura no mundo normal, o jogador sai da atmosfera. */
     public static final double SAIDA = 500;
     /** Abaixo desta altura no espaço, o jogador volta para a Terra. */
-    public static final double ENTRADA = 20;
+    public static final double ENTRADA = 1;
     private static final UUID GRAVIDADE = UUID.fromString("7b1c9d52-3f0a-4d8e-9a41-2c6f5e8b1a10");
 
     private static class Cena {
@@ -77,7 +77,7 @@ public class Viagem {
             dados.putDouble("espacoZ", p.getZ());
             ServerLevel espaco = p.server.getLevel(Espaco.DIM);
             if (espaco == null) return;
-            p.teleportTo(espaco, 0.5, 180, 0.5, -90F, 20F); // de frente para a lua
+            p.teleportTo(espaco, Lua.CX - 130, Lua.CY + 10, Lua.CZ + 0.5, -90F, 5F); // de frente para a lua
         } else {
             double x = dados.getDouble("espacoX"), z = dados.getDouble("espacoZ");
             p.teleportTo(p.server.overworld(), x, SAIDA - 60, z, p.getYRot(), 30F);
