@@ -3,8 +3,6 @@ package com.tosak.espaco;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.level.Level;
@@ -81,7 +79,6 @@ public class Viagem {
         } else {
             double x = dados.getDouble("espacoX"), z = dados.getDouble("espacoZ");
             p.teleportTo(p.server.overworld(), x, SAIDA - 60, z, p.getYRot(), 30F);
-            p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 90));
         }
         p.setDeltaMovement(Vec3.ZERO);
     }

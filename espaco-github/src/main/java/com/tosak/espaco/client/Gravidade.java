@@ -31,7 +31,8 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = Espaco.ID, value = Dist.CLIENT)
 public class Gravidade {
     private static final double METADE = Lua.RAIO + 0.5, ALCANCE = Lua.ALCANCE;
-    private static final double PUXAO = 0.005, QUEDA_MAXIMA = 0.2, PULO = 0.17;
+    private static final double PUXAO = 0.005, QUEDA_MAXIMA = 0.2, PULO = 0.17, IMPULSO = 0.4;
+    private static int semGravidadeAte;
 
     private static final Map<Integer, Direction> FACES = new HashMap<>();
     private static final Set<Integer> GIRADOS = new HashSet<>();
@@ -94,7 +95,9 @@ public class Gravidade {
     public static void mover(MovementInputUpdateEvent ev) {
         if (!(ev.getEntity() instanceof LocalPlayer p)) return;
         Direction face = face(p);
-        if (face == null) {
+        // um impulso forte (poder, jato, asas) solta o jogador da gravidade da lua por 1 segundo
+        if (p.isFallFlying() || p.getDeltaMovement().length() > IMPULSO) semGravidadeAte = p.tickCount + 20;
+        if (face == null || p.tickCount < semGravidadeAte) {
             desligar(p);
             velNormal = 0;
             return;
