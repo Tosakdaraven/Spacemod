@@ -86,13 +86,13 @@ public class Viagem {
         p.setDeltaMovement(Vec3.ZERO);
     }
 
-    /** No espaço e na lua a gravidade é cerca de um sexto da normal. */
+    /** No espaço e na lua a gravidade é cerca de um décimo da normal. */
     private static void gravidade(ServerPlayer p, boolean noEspaco) {
         AttributeInstance g = p.getAttribute(ForgeMod.ENTITY_GRAVITY.get());
         if (g == null) return;
         boolean tem = g.getModifier(GRAVIDADE) != null;
         if (noEspaco && !tem) {
-            g.addTransientModifier(new AttributeModifier(GRAVIDADE, "gravidade lunar", -0.83, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            g.addTransientModifier(new AttributeModifier(GRAVIDADE, "gravidade lunar", -0.9, AttributeModifier.Operation.MULTIPLY_TOTAL));
         } else if (!noEspaco && tem) g.removeModifier(GRAVIDADE);
     }
 
