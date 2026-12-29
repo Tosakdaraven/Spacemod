@@ -3,6 +3,7 @@ package com.tosak.espaco;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -11,6 +12,15 @@ import net.minecraft.world.level.saveddata.SavedData;
 public class Lua extends SavedData {
     public static final int CX = 400, CY = 220, CZ = 0, RAIO = 32;
     private int fatia; // próxima fatia a construir: 0 .. 2*RAIO
+
+    public static final double ALCANCE = 14;
+
+    /** Dentro da região onde a gravidade da lua age. */
+    public static boolean perto(Entity e) {
+        double dx = Math.abs(e.getX() - (CX + 0.5)), dz = Math.abs(e.getZ() - (CZ + 0.5));
+        double dy = Math.abs(e.getY() + e.getBbHeight() / 2 - (CY + 0.5));
+        return Math.max(dx, Math.max(dy, dz)) <= RAIO + 0.5 + ALCANCE;
+    }
 
     static Lua de(ServerLevel m) {
         return m.getDataStorage().computeIfAbsent(tag -> {

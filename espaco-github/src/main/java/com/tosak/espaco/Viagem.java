@@ -36,7 +36,7 @@ public class Viagem {
         if (ev.phase != TickEvent.Phase.END || !(ev.player instanceof ServerPlayer p) || !p.isAlive()) return;
         boolean noEspaco = p.level().dimension() == Espaco.DIM;
         gravidade(p, noEspaco);
-        voo(p, noEspaco);
+        tirarVooAntigo(p);
         if (noEspaco) Lua.de(p.serverLevel()).construir(p.serverLevel());
 
         Cena c = CENAS.get(p.getUUID());
@@ -86,31 +86,30 @@ public class Viagem {
         p.setDeltaMovement(Vec3.ZERO);
     }
 
-    /** No espaço e na lua a gravidade é cerca de um décimo da normal. */
+    /** Perto da lua há gravidade fraca; no resto do espaço não há nenhuma. */
     private static void gravidade(ServerPlayer p, boolean noEspaco) {
         AttributeInstance g = p.getAttribute(ForgeMod.ENTITY_GRAVITY.get());
         if (g == null) return;
-        boolean tem = g.getModifier(GRAVIDADE) != null;
-        if (noEspaco && !tem) {
-            g.addTransientModifier(new AttributeModifier(GRAVIDADE, "gravidade lunar", -0.9, AttributeModifier.Operation.MULTIPLY_TOTAL));
-        } else if (!noEspaco && tem) g.removeModifier(GRAVIDADE);
+        double valor = Lua.perto(p) ? -0.9 : -1.0;
+        AttributeModifier atual = g.getModifier(GRAVIDADE);
+        if (atual != null && (!noEspaco || atual.getAmount() != valor)) {
+            g.removeModifier(GRAVIDADE);
+            atual = null;
+        }
+        if (noEspaco && atual == null) {
+            g.addTransientModifier(new AttributeModifier(GRAVIDADE, "gravidade do espaço", valor, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        }
     }
 
-    private static void voo(ServerPlayer p, boolean noEspaco) {
-        var ab = p.getAbilities();
+    /** Versões anteriores davam voo no espaço; retira a permissão que ficou salva. */
+    private static void tirarVooAntigo(ServerPlayer p) {
         var dados = p.getPersistentData();
-        if (noEspaco && !ab.mayfly) {
-            ab.mayfly = true;
-            ab.flying = true;
-            dados.putBoolean("espacoVoo", true);
+        if (!dados.getBoolean("espacoVoo")) return;
+        dados.remove("espacoVoo");
+        if (!p.isCreative() && !p.isSpectator()) {
+            p.getAbilities().mayfly = false;
+            p.getAbilities().flying = false;
             p.onUpdateAbilities();
-        } else if (!noEspaco && dados.getBoolean("espacoVoo")) {
-            dados.remove("espacoVoo");
-            if (!p.isCreative() && !p.isSpectator()) {
-                ab.mayfly = false;
-                ab.flying = false;
-                p.onUpdateAbilities();
-            }
         }
     }
 

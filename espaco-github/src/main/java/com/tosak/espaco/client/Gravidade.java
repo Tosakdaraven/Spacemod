@@ -30,7 +30,7 @@ import java.util.*;
  */
 @Mod.EventBusSubscriber(modid = Espaco.ID, value = Dist.CLIENT)
 public class Gravidade {
-    private static final double METADE = Lua.RAIO + 0.5, ALCANCE = 6;
+    private static final double METADE = Lua.RAIO + 0.5, ALCANCE = Lua.ALCANCE;
     private static final double PUXAO = 0.005, QUEDA_MAXIMA = 0.2, PULO = 0.17;
 
     private static final Map<Integer, Direction> FACES = new HashMap<>();
